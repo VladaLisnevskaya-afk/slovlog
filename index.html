@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Охотники за звуками</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:'Segoe UI','Comic Sans MS',Arial,sans-serif;user-select:none}
+body{background:linear-gradient(180deg,#87CEEB 0%,#A8E6CF 45%,#56C596 100%);color:#2C3E50}
+#app{position:relative;width:100%;height:100%;overflow:hidden}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:12px;overflow-y:auto;overflow-x:hidden;animation:fadeIn .35s ease}
+.screen.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px) rotate(-3deg)}40%{transform:translateX(7px) rotate(3deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.13)}100%{transform:scale(1)}}
+@keyframes floatCloud{from{transform:translateX(0)}to{transform:translateX(130vw)}}
+@keyframes sway{0%,100%{transform:rotate(0)}50%{transform:rotate(3deg)}}
+
+/* КНОПКИ */
+.btn{border:none;cursor:pointer;font-family:inherit;font-weight:700;border-radius:50px;padding:14px 26px;font-size:1.05rem;transition:transform .15s,box-shadow .15s;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:scale(.96)}
+.btn-play{background:linear-gradient(135deg,#FFD93D,#FF9F1C);color:#7A3E00;font-size:1.25rem;padding:16px 38px;box-shadow:0 7px 0 #D97706,0 10px 24px rgba(0,0,0,.2)}
+.btn-play:active{box-shadow:0 3px 0 #D97706;transform:translateY(4px)}
+.btn-mid{background:linear-gradient(135deg,#4ECDC4,#2EC4B6);color:#fff;box-shadow:0 6px 0 #1A8F83}
+.btn-mid:active{box-shadow:0 2px 0 #1A8F83;transform:translateY(4px)}
+.btn-small{background:#fff;color:#2C3E50;padding:10px 20px;font-size:.9rem;box-shadow:0 4px 10px rgba(0,0,0,.12)}
+.btn-icon{width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;background:#fff;font-size:1.25rem;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.15);flex-shrink:0}
+.btn-icon:active{transform:scale(.9)}
+
+/* ГЛАВНОЕ МЕНЮ */
+#screen-menu{background:linear-gradient(180deg,#87CEEB 0%,#B0E0E6 25%,#7CCD7C 72%,#3A8F3A 100%);justify-content:center;padding:16px}
+.forest-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sun{position:absolute;top:3vh;right:6vw;font-size:4.5rem;animation:bounce 4s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(255,215,0,.8))}
+.cloud{position:absolute;font-size:3.2rem;opacity:.85;animation:floatCloud 22s linear infinite}
+.cloud-1{top:7vh;left:-15%}
+.cloud-2{top:14vh;left:-25%;animation-delay:-9s;font-size:2.4rem}
+.tree{position:absolute;bottom:0;font-size:5.5rem;opacity:.9;animation:sway 5s ease-in-out infinite}
+.tree-1{left:2%}.tree-2{left:13%;font-size:3.8rem;bottom:1vh;animation-delay:.6s}
+.tree-3{right:4%;animation-delay:.3s}.tree-4{right:16%;font-size:4rem;bottom:1vh;animation-delay:1s}
+.menu-inner{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:500px}
+.logo-emoji{font-size:3.5rem;text-align:center;display:block;animation:bounce 2s ease-in-out infinite}
+.logo{font-size:clamp(1.8rem,6.5vw,2.8rem);font-weight:900;color:#fff;text-transform:uppercase;text-align:center;line-height:1.08;text-shadow:3px 3px 0 #FF6B6B,6px 6px 0 #D97706,0 6px 18px rgba(0,0,0,.3)}
+.logo span{color:#FFD93D}
+.subtitle{font-size:clamp(.85rem,2.4vw,1rem);color:#2C3E50;text-align:center;background:rgba(255,255,255,.9);padding:10px 18px;border-radius:24px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.menu-buttons{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+.mascot{display:flex;align-items:center;gap:10px;margin-top:6px;background:rgba(255,255,255,.75);padding:8px 14px;border-radius:24px;box-shadow:0 4px 12px rgba(0,0,0,.1);cursor:pointer}
+.mascot-fox{font-size:3.2rem;animation:bounce 2.3s ease-in-out infinite}
+.mascot-text{font-size:.88rem;font-weight:700;color:#2C3E50;line-height:1.3}
+
+/* КАК ИГРАТЬ */
+#screen-howto{background:linear-gradient(180deg,#A8E6CF,#56C596)}
+.card-panel{background:#fff;border-radius:24px;padding:20px;max-width:540px;width:100%;box-shadow:0 12px 36px rgba(0,0,0,.16);display:flex;flex-direction:column;gap:12px;max-height:84vh;overflow-y:auto}
+.panel-title{font-size:1.45rem;text-align:center;color:#2EC4B6;font-weight:900}
+.howto-item{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#F4FFFD;border-radius:16px;font-size:.92rem;font-weight:600;line-height:1.35}
+.howto-item .ic{font-size:1.9rem;flex-shrink:0}
+
+/* КАРТА УРОВНЕЙ */
+#screen-map{background:linear-gradient(180deg,#87CEEB,#A8E6CF 45%,#56C596);justify-content:flex-start;padding-top:16px}
+.top-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:580px;padding:0 8px;margin-bottom:10px}
+.top-title{font-size:clamp(1.15rem,4vw,1.55rem);font-weight:900;color:#2C3E50;text-shadow:0 2px 0 rgba(255,255,255,.6)}
+.stars-pill{background:#fff;padding:7px 16px;border-radius:24px;font-weight:900;font-size:1rem;box-shadow:0 4px 10px rgba(0,0,0,.12);white-space:nowrap}
+.levels-list{display:flex;flex-direction:column;gap:10px;width:100%;max-width:560px;padding:0 8px 24px}
+.level-card{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;background:#fff;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.12),0 8px 20px rgba(0,0,0,.1);border:3px solid transparent;transition:transform .15s}
+.level-card:active{transform:translateY(2px)}
+.level-card.locked{opacity:.55;filter:grayscale(.5);cursor:not-allowed}
+.level-card.completed{border-color:#2EC4B6}
+.lvl-icon{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.9rem;flex-shrink:0}
+.lvl-info{flex:1;text-align:left}
+.lvl-name{font-size:1.05rem;font-weight:800}
+.lvl-desc{font-size:.78rem;color:#7F8C8D;font-weight:600;margin-top:2px}
+.lvl-stars{font-size:.95rem;letter-spacing:1px;margin-top:2px}
+.lvl-status{font-size:1.45rem;flex-shrink:0}
+
+/* ИГРОВОЙ ЭКРАН */
+#screen-game{background:linear-gradient(180deg,#87CEEB,#A8E6CF 40%,#7CCD7C);justify-content:flex-start;padding:8px;gap:8px;overflow-y:auto}
+.game-top{display:flex;align-items:center;gap:8px;width:100%;max-width:660px}
+.progress-wrap{flex:1;height:14px;background:rgba(255,255,255,.65);border-radius:10px;overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.1)}
+.progress-fill{height:100%;background:linear-gradient(90deg,#FFD93D,#FF9F1C);width:0%;transition:width .35s;border-radius:10px}
+.task-banner{width:100%;max-width:660px;background:rgba(255,255,255,.94);padding:10px 16px;border-radius:16px;text-align:center;font-size:clamp(.9rem,2.5vw,1.08rem);font-weight:700;line-height:1.35;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.task-banner b{color:#E67E22}
+.game-stage{width:100%;max-width:660px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:4px 0}
+
+/* КАРТОЧКИ */
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:480px}
+@media(max-width:540px){.grid-4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:420px){.grid-3{grid-template-columns:repeat(2,1fr)}}
+.card{background:#fff;border-radius:16px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;border:3px solid transparent;box-shadow:0 5px 0 rgba(0,0,0,.1),0 6px 14px rgba(0,0,0,.08);transition:transform .15s,background .25s;min-height:96px}
+.card:active{transform:translateY(2px)}
+.card-emoji{font-size:clamp(2rem,6.5vw,2.7rem);line-height:1}
+.card-word{font-size:clamp(.72rem,2.2vw,.88rem);font-weight:700;text-align:center;line-height:1.1}
+.card.found,.card.matched{background:linear-gradient(135deg,#A8E6CF,#56C596);border-color:#2EC4B6;box-shadow:0 0 0 3px rgba(86,197,150,.35),0 5px 0 rgba(0,0,0,.1);animation:pop .4s}
+.card.found .card-word,.card.matched .card-word{color:#fff}
+.card.selected{border-color:#6C5CE7;background:#F3F0FF}
+.card.shake{animation:shake .45s}
+
+/* ЗАДАНИЕ "ГДЕ ЗВУК" */
+.big-card{width:min(42vw,150px);aspect-ratio:1/1.05;min-height:auto;pointer-events:none}
+.big-card .card-emoji{font-size:clamp(2.8rem,9vw,3.8rem)}
+.big-card .card-word{font-size:clamp(1rem,3vw,1.2rem)}
+.pos-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
+.pos-btn{background:linear-gradient(135deg,#6C5CE7,#A29BFE);color:#fff;border:none;border-radius:14px;padding:12px 18px;font-family:inherit;font-size:clamp(.88rem,2.4vw,1rem);font-weight:800;cursor:pointer;box-shadow:0 5px 0 #4834D4}
+.pos-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #4834D4}
+.pos-btn.correct{background:linear-gradient(135deg,#56C596,#2EC4B6);box-shadow:0 5px 0 #1A8F83}
+.pos-btn.shake{animation:shake .45s}
+
+/* ЗАДАНИЕ "СЛУШАЙ" */
+.listen-box{display:flex;flex-direction:column;align-items:center;gap:12px}
+.speaker-btn{width:96px;height:96px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,#FF6B6B,#EE5A24);color:#fff;font-size:2.6rem;box-shadow:0 7px 0 #C0392B,0 10px 24px rgba(0,0,0,.2);animation:bounce 2s infinite}
+.speaker-btn:active{transform:translateY(5px);box-shadow:0 2px 0 #C0392B}
+.listen-hint{font-size:.85rem;font-weight:700;color:#556;background:rgba(255,255,255,.8);padding:4px 14px;border-radius:12px}
+.yes-no-row{display:flex;gap:14px;margin-top:4px}
+.yn-btn{border:none;border-radius:16px;padding:14px 26px;font-family:inherit;font-size:1.05rem;font-weight:800;color:#fff;cursor:pointer}
+.yn-yes{background:linear-gradient(135deg,#56C596,#2EC4B6);box-shadow:0 6px 0 #1A8F83}
+.yn-no{background:linear-gradient(135deg,#FF9F1C,#FF6B6B);box-shadow:0 6px 0 #C0392B}
+.yn-btn:active{transform:translateY(4px)}
+.yn-btn.shake{animation:shake .45s}
+
+/* ПОМОЩНИК */
+.helper-row{display:flex;align-items:center;gap:8px;width:100%;max-width:660px;padding:4px 8px 8px;justify-content:center}
+.helper-fox{font-size:2rem;flex-shrink:0;animation:bounce 2.4s infinite}
+.helper-msg{background:#fff;padding:8px 14px;border-radius:16px 16px 16px 4px;font-size:.86rem;font-weight:700;box-shadow:0 3px 10px rgba(0,0,0,.1);min-height:34px;display:flex;align-items:center;max-width:420px}
+.helper-msg.praise{background:linear-gradient(135deg,#A8E6CF,#56C596);color:#fff}
+.helper-msg.hint{background:linear-gradient(135deg,#FFEAA7,#FDCB6E);color:#7A3E00}
+
+/* РЕЗУЛЬТАТЫ */
+#screen-results{background:linear-gradient(180deg,#A8E6CF,#56C596)}
+.result-card{background:#fff;border-radius:26px;padding:26px 20px;max-width:420px;width:100%;text-align:center;box-shadow:0 14px 44px rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;gap:12px}
+.result-emoji{font-size:3.8rem;animation:pop .5s}
+.result-title{font-size:1.65rem;font-weight:900;color:#2EC4B6}
+.result-stars{font-size:2.3rem;letter-spacing:5px}
+.result-msg{font-size:.95rem;font-weight:600;color:#7F8C8D}
+.result-actions{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:6px}
+
+/* ДИПЛОМ */
+#screen-diploma{background:linear-gradient(180deg,#FFD93D,#FF9F1C)}
+.diploma-card{background:#fff;border-radius:20px;padding:22px;max-width:500px;width:100%;border:6px double #FFD93D;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 14px 44px rgba(0,0,0,.25)}
+.diploma-title{font-size:1.35rem;font-weight:900;color:#E67E22;text-transform:uppercase;letter-spacing:1.5px}
+.diploma-emoji{font-size:3.2rem}
+.diploma-input{font-family:inherit;font-size:1.05rem;font-weight:700;text-align:center;padding:8px 14px;border-radius:12px;border:3px solid #FFD93D;outline:none;width:100%;max-width:260px}
+.diploma-text{font-size:.92rem;font-weight:600;line-height:1.45;color:#2C3E50}
+.diploma-name{font-size:1.3rem;font-weight:900;color:#2EC4B6;border-bottom:2px dashed #2EC4B6;padding:2px 16px;min-width:160px}
+
+/* ЛОГОПЕД */
+#screen-therapist{background:linear-gradient(180deg,#B0E0E6,#7CCD7C);justify-content:flex-start;padding-top:14px}
+.th-section{display:flex;flex-direction:column;gap:6px}
+.th-label{font-size:.78rem;font-weight:800;color:#7F8C8D;text-transform:uppercase;letter-spacing:.5px}
+.th-opts{display:flex;gap:6px;flex-wrap:wrap}
+.opt-btn{background:#F0F4F8;border:2px solid transparent;border-radius:12px;padding:8px 14px;font-family:inherit;font-size:.88rem;font-weight:700;cursor:pointer;color:#2C3E50}
+.opt-btn.active{background:#2EC4B6;color:#fff;border-color:#1A8F83}
+.th-stats{background:#F4FFFD;border-radius:12px;padding:10px 12px;font-size:.85rem;font-weight:600;line-height:1.65}
+.th-stats .row{display:flex;justify-content:space-between;padding:2px 0}
+.th-stats .row b{color:#2EC4B6}
+.th-note{font-size:.78rem;color:#7F8C8D;background:#FFF9E6;padding:8px 12px;border-radius:10px;font-weight:600;line-height:1.4}
+.sparkle{position:fixed;font-size:20px;pointer-events:none;z-index:99;animation:spark .85s ease-out forwards}
+@keyframes spark{0%{transform:translate(0,0) scale(.3);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.3);opacity:0}}
+@media print{body{background:#fff!important}.screen{display:none!important}#screen-diploma{display:flex!important;position:static}.no-print{display:none!important}.diploma-card{box-shadow:none;border:3px solid #333}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ГЛАВНОЕ МЕНЮ -->
+  <div class="screen active" id="screen-menu">
+    <div class="forest-bg">
+      <div class="sun">☀️</div>
+      <div class="cloud cloud-1">☁️</div>
+      <div class="cloud cloud-2">☁️</div>
+      <div class="tree tree-1">🌳</div>
+      <div class="tree tree-2">🌲</div>
+      <div class="tree tree-3">🌳</div>
+      <div class="tree tree-4">🌲</div>
+    </div>
+    <div class="menu-inner">
+      <div>
+        <span class="logo-emoji">🦊🔍</span>
+        <h1 class="logo">Охотники<br><span>за звуками</span></h1>
+      </div>
+      <p class="subtitle">Отправляйся в путешествие и найди спрятанные звуки!</p>
+      <div class="menu-buttons">
+        <button class="btn btn-play" onclick="startAdventure()">🚀 Начать приключение</button>
+        <button class="btn btn-mid" onclick="showScreen('screen-howto')">❓ Как играть?</button>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button class="btn btn-small" onclick="openTherapist()">👩‍⚕️ Для логопеда</button>
+          <button class="btn btn-small" id="soundToggleMenu" onclick="toggleSound()">🔊 Звук</button>
+        </div>
+      </div>
+      <div class="mascot" onclick="playSound('click');speak('Привет! Я лисёнок Рыжик! Помоги мне найти звуки в лесу!')">
+        <div class="mascot-fox">🦊</div>
+        <div class="mascot-text">Привет! Я лисёнок Рыжик.<br>Нажми на меня, чтобы услышать подсказку!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- КАК ИГРАТЬ -->
+  <div class="screen" id="screen-howto">
+    <div class="card-panel">
+      <h2 class="panel-title">📖 Как играть?</h2>
+      <div class="howto-item"><span class="ic">🔍</span><span>Слушай задание и ищи картинки, в названиях которых спрятался нужный звук.</span></div>
+      <div class="howto-item"><span class="ic">👆</span><span>Нажимай на картинки пальчиком или мышкой.</span></div>
+      <div class="howto-item"><span class="ic">⭐</span><span>За правильный ответ ты получаешь звёздочку!</span></div>
+      <div class="howto-item"><span class="ic">💛</span><span>Ошибаться не страшно — попробуй ещё раз, очки не отнимаются!</span></div>
+      <div class="howto-item"><span class="ic">🎧</span><span>В игре «Слушай внимательно» нажми на красную кнопку, чтобы услышать слово.</span></div>
+      <button class="btn btn-mid" onclick="showScreen('screen-menu')">Понятно! Назад</button>
+    </div>
+  </div>
+
+  <!-- КАРТА УРОВНЕЙ -->
+  <div class="screen" id="screen-map">
+    <div class="top-bar">
+      <button class="btn-icon" onclick="showScreen('screen-menu')">⬅️</button>
+      <div class="top-title">Карта приключений</div>
+      <div class="stars-pill" id="mapStars">⭐ 0</div>
+    </div>
+    <div class="levels-list" id="levelsList"></div>
+  </div>
+
+  <!-- ИГРОВОЙ ЭКРАН -->
+  <div class="screen" id="screen-game">
+    <div class="game-top">
+      <button class="btn-icon" onclick="confirmExitGame()">⬅️</button>
+      <div class="progress-wrap"><div class="progress-fill" id="gameProgress"></div></div>
+      <div class="stars-pill" id="gameStars">⭐ 0</div>
+    </div>
+    <div class="task-banner" id="taskBanner"></div>
+    <div class="game-stage" id="gameStage"></div>
+    <div class="helper-row">
+      <div class="helper-fox">🦊</div>
+      <div class="helper-msg" id="helperMsg">Вперёд, охотник!</div>
+    </div>
+  </div>
+
+  <!-- РЕЗУЛЬТАТЫ УРОВНЯ -->
+  <div class="screen" id="screen-results">
+    <div class="result-card">
+      <div class="result-emoji" id="resEmoji">🏆</div>
+      <h2 class="result-title" id="resTitle">Уровень пройден!</h2>
+      <div class="result-stars" id="resStars">⭐⭐⭐</div>
+      <p class="result-msg" id="resMsg"></p>
+      <div class="result-actions">
+        <button class="btn btn-play" id="btnNextLevel" onclick="goNextLevel()">➡️ Следующий уровень</button>
+        <button class="btn btn-mid" onclick="replayLevel()">🔄 Пройти ещё раз</button>
+        <button class="btn btn-small" onclick="showScreen('screen-map');renderMap()">🗺️ К карте</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ДИПЛОМ -->
+  <div class="screen" id="screen-diploma">
+    <div class="diploma-card" id="diplomaPrint">
+      <div class="diploma-emoji">🏅🦊🏅</div>
+      <div class="diploma-title">Диплом</div>
+      <div class="diploma-text">Настоящим подтверждается, что</div>
+      <input class="diploma-input no-print" id="diplomaInput" placeholder="Впиши своё имя" maxlength="24" oninput="updateDiplomaName()">
+      <div class="diploma-name" id="diplomaName">Юный охотник</div>
+      <div class="diploma-text">прошёл(ла) все испытания в волшебном лесу и стал(а) настоящим<br><b>ЮНЫМ ОХОТНИКОМ ЗА ЗВУКАМИ!</b><br>Звуки: [С], [Ш], [Р], [Л] — найдены и укрощены! 🌟</div>
+      <div class="diploma-text" style="color:#7F8C8D" id="diplomaDate"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;justify-content:center" class="no-print">
+      <button class="btn btn-mid" onclick="window.print()">🖨️ Распечатать</button>
+      <button class="btn btn-small" onclick="showScreen('screen-map');renderMap()">🗺️ На карту</button>
+    </div>
+  </div>
+
+  <!-- РЕЖИМ ЛОГОПЕДА -->
+  <div class="screen" id="screen-therapist">
+    <div class="card-panel">
+      <h2 class="panel-title">👩‍⚕️ Кабинет логопеда</h2>
+      <div class="th-section">
+        <div class="th-label">Целевой звук</div>
+        <div class="th-opts" id="thSoundOpts">
+          <button class="opt-btn active" data-val="С" onclick="selectTh('sound','С',this)">Звук [С]</button>
+          <button class="opt-btn" data-val="Ш" onclick="selectTh('sound','Ш',this)">Звук [Ш]</button>
+          <button class="opt-btn" data-val="Р" onclick="selectTh('sound','Р',this)">Звук [Р]</button>
+          <button class="opt-btn" data-val="Л" onclick="selectTh('sound','Л',this)">Звук [Л]</button>
+        </div>
+      </div>
+      <div class="th-section">
+        <div class="th-label">Тип упражнения</div>
+        <div class="th-opts" id="thTypeOpts">
+          <button class="opt-btn active" data-val="all" onclick="selectTh('type','all',this)">Все по очереди</button>
+          <button class="opt-btn" data-val="find" onclick="selectTh('type','find',this)">Найди звук</button>
+          <button class="opt-btn" data-val="where" onclick="selectTh('type','where',this)">Где спрятался?</button>
+          <button class="opt-btn" data-val="odd" onclick="selectTh('type','odd',this)">Лишняя картинка</button>
+          <button class="opt-btn" data-val="pair" onclick="selectTh('type','pair',this)">Звуковая пара</button>
+          <button class="opt-btn" data-val="listen" onclick="selectTh('type','listen',this)">Слушай внимательно</button>
+        </div>
+      </div>
+      <div class="th-section">
+        <div class="th-label">Сложность</div>
+        <div class="th-opts" id="thDiffOpts">
+          <button class="opt-btn" data-val="easy" onclick="selectTh('diff','easy',this)">Базовая (4–6 карточек)</button>
+          <button class="opt-btn active" data-val="normal" onclick="selectTh('diff','normal',this)">Стандартная (6–8 карточек)</button>
+        </div>
+      </div>
+      <button class="btn btn-play" onclick="startTherapistSession()">▶️ Запустить занятие</button>
+      <div class="th-label" style="margin-top:4px">Журнал прохождения</div>
+      <div class="th-stats" id="thStats"></div>
+      <div class="th-note">⚠️ Игра является вспомогательным тренажёром для развития фонематического слуха и не заменяет диагностику и коррекционную работу специалиста.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-small" onclick="showScreen('screen-menu')">⬅️ В меню</button>
+        <button class="btn btn-small" onclick="resetAllProgress()">🗑️ Сбросить прогресс</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ================= ДАННЫЕ СЛОВ ================= */
+// pos: 'start' | 'mid' | 'end' — позиция целевого звука в слове
+const WORDS = {
+  'С': {
+    with: [
+      {w:'Солнце', e:'☀️', pos:'start'}, {w:'Собака', e:'🐶', pos:'start'},
+      {w:'Сыр', e:'🧀', pos:'start'}, {w:'Стол', e:'🪑', pos:'start'},
+      {w:'Сова', e:'🦉', pos:'start'}, {w:'Слон', e:'🐘', pos:'start'},
+      {w:'Лиса', e:'🦊', pos:'mid'}, {w:'Коса', e:'🌾', pos:'mid'},
+      {w:'Оса', e:'🐝', pos:'mid'}, {w:'Капуста', e:'🥬', pos:'mid'},
+      {w:'Миска', e:'🥣', pos:'mid'}, {w:'Колбаса', e:'🌭', pos:'mid'},
+      {w:'Лес', e:'🌲', pos:'end'}, {w:'Нос', e:'👃', pos:'end'},
+      {w:'Автобус', e:'🚌', pos:'end'}, {w:'Ананас', e:'🍍', pos:'end'},
+      {w:'Голос', e:'🗣️', pos:'end'}, {w:'Квас', e:'🥤', pos:'end'}
+    ],
+    without: [
+      {w:'Машина', e:'🚗'}, {w:'Шапка', e:'🧢'}, {w:'Кошка', e:'🐱'},
+      {w:'Дом', e:'🏠'}, {w:'Мяч', e:'⚽'}, {w:'Банан', e:'🍌'},
+      {w:'Роза', e:'🌹'}, {w:'Чашка', e:'☕'}, {w:'Книга', e:'📚'},
+      {w:'Гриб', e:'🍄'}, {w:'Зонт', e:'☂️'}
+    ]
+  },
+  'Ш': {
+    with: [
+      {w:'Шапка', e:'🧢', pos:'start'}, {w:'Шар', e:'🎈', pos:'start'},
+      {w:'Шкаф', e:'🚪', pos:'start'}, {w:'Шишка', e:'🌰', pos:'start'},
+      {w:'Шмель', e:'🐝', pos:'start'}, {w:'Шорты', e:'🩳', pos:'start'},
+      {w:'Машина', e:'🚗', pos:'mid'}, {w:'Кошка', e:'🐱', pos:'mid'},
+      {w:'Мышка', e:'🐭', pos:'mid'}, {w:'Вишня', e:'🍒', pos:'mid'},
+      {w:'Мишка', e:'🧸', pos:'mid'}, {w:'Чашка', e:'☕', pos:'mid'},
+      {w:'Подушка', e:'🛏️', pos:'mid'}, {w:'Лягушка', e:'🐸', pos:'mid'},
+      {w:'Камыш', e:'🌾', pos:'end'}, {w:'Малыш', e:'👶', pos:'end'},
+      {w:'Карандаш', e:'✏️', pos:'end'}, {w:'Ландыш', e:'🌼', pos:'end'}
+    ],
+    without: [
+      {w:'Солнце', e:'☀️'}, {w:'Собака', e:'🐶'}, {w:'Сыр', e:'🧀'},
+      {w:'Лиса', e:'🦊'}, {w:'Стол', e:'🪑'}, {w:'Дом', e:'🏠'},
+      {w:'Мяч', e:'⚽'}, {w:'Роза', e:'🌹'}, {w:'Книга', e:'📚'}
+    ]
+  },
+  'Р': {
+    with: [
+      {w:'Рыба', e:'🐟', pos:'start'}, {w:'Ракета', e:'🚀', pos:'start'},
+      {w:'Роза', e:'🌹', pos:'start'}, {w:'Радуга', e:'🌈', pos:'start'},
+      {w:'Робот', e:'🤖', pos:'start'}, {w:'Рука', e:'✋', pos:'start'},
+      {w:'Барабан', e:'🥁', pos:'mid'}, {w:'Корова', e:'🐄', pos:'mid'},
+      {w:'Муравей', e:'🐜', pos:'mid'}, {w:'Ворона', e:'🐦', pos:'mid'},
+      {w:'Груша', e:'🍐', pos:'mid'}, {w:'Морковь', e:'🥕', pos:'mid'},
+      {w:'Тигр', e:'🐯', pos:'end'}, {w:'Сыр', e:'🧀', pos:'end'},
+      {w:'Шар', e:'🎈', pos:'end'}, {w:'Топор', e:'🪓', pos:'end'},
+      {w:'Помидор', e:'🍅', pos:'end'}, {w:'Забор', e:'🚧', pos:'end'}
+    ],
+    without: [
+      {w:'Собака', e:'🐶'}, {w:'Шапка', e:'🧢'}, {w:'Лиса', e:'🦊'},
+      {w:'Дом', e:'🏠'}, {w:'Мяч', e:'⚽'}, {w:'Сова', e:'🦉'},
+      {w:'Вишня', e:'🍒'}, {w:'Книга', e:'📚'}, {w:'Стол', e:'🪑'}
+    ]
+  },
+  'Л': {
+    with: [
+      {w:'Луна', e:'🌙', pos:'start'}, {w:'Лодка', e:'⛵', pos:'start'},
+      {w:'Лиса', e:'🦊', pos:'start'}, {w:'Лошадь', e:'🐴', pos:'start'},
+      {w:'Лампа', e:'💡', pos:'start'}, {w:'Лук', e:'🧅', pos:'start'},
+      {w:'Ёлка', e:'🎄', pos:'mid'}, {w:'Белка', e:'🐿️', pos:'mid'},
+      {w:'Волк', e:'🐺', pos:'mid'}, {w:'Полка', e:'📚', pos:'mid'},
+      {w:'Молоко', e:'🥛', pos:'mid'}, {w:'Клоун', e:'🤡', pos:'mid'},
+      {w:'Стол', e:'🪑', pos:'end'}, {w:'Стул', e:'💺', pos:'end'},
+      {w:'Мел', e:'🖍️', pos:'end'}, {w:'Орёл', e:'🦅', pos:'end'},
+      {w:'Футбол', e:'⚽', pos:'end'}, {w:'Котёл', e:'🍲', pos:'end'}
+    ],
+    without: [
+      {w:'Собака', e:'🐶'}, {w:'Шапка', e:'🧢'}, {w:'Сыр', e:'🧀'},
+      {w:'Дом', e:'🏠'}, {w:'Мяч', e:'⚽'}, {w:'Роза', e:'🌹'},
+      {w:'Вишня', e:'🍒'}, {w:'Кошка', e:'🐱'}, {w:'Книга', e:'📚'}
+    ]
+  }
+};
+
+const LEVELS = [
+  {id:1, name:'Звук [С]', sound:'С', desc:'Ищем звук [С] в лесу', emoji:'🐍', color:'#D4F1F9'},
+  {id:2, name:'Звук [Ш]', sound:'Ш', desc:'Шуршим листвой со звуком [Ш]', emoji:'🍂', color:'#FFEAA7'},
+  {id:3, name:'Звук [Р]', sound:'Р', desc:'Рычим вместе со звуком [Р]', emoji:'🐯', color:'#FAB1A0'},
+  {id:4, name:'Звук [Л]', sound:'Л', desc:'Летим за звуком [Л]', emoji:'🦊', color:'#A8E6CF'},
+  {id:5, name:'Звуковые детективы', sound:'MIX', desc:'Смешанные задания со всеми звуками', emoji:'🕵️', color:'#C8B6FF'}
+];
+
+/* ================= СОСТОЯНИЕ И ХРАНИЛИЩЕ ================= */
+let state = {
+  screen: 'screen-menu',
+  stars: 0,
+  unlocked: 1,
+  completed: {}, // levelId -> starsEarned
+  logs: [],      // история занятий
+  soundOn: true,
+  th: { sound: 'С', type: 'all', diff: 'normal' },
+  currentLevel: null,
+  currentTaskIndex: 0,
+  tasks: [],
+  levelStars: 0,
+  levelMistakes: 0
+};
+
+function loadState(){
+  try {
+    const raw = localStorage.getItem('sound_hunters_v1');
+    if(raw){
+      const saved = JSON.parse(raw);
+      state.stars = saved.stars || 0;
+      state.unlocked = saved.unlocked || 1;
+      state.completed = saved.completed || {};
+      state.logs = saved.logs || [];
+      state.soundOn = saved.soundOn !== false;
+    }
+  } catch(e){}
+  updateSoundUI();
+}
+function saveState(){
+  try {
+    localStorage.setItem('sound_hunters_v1', JSON.stringify({
+      stars: state.stars, unlocked: state.unlocked,
+      completed: state.completed, logs: state.logs, soundOn: state.soundOn
+    }));
+  } catch(e){}
+}
+
+/* ================= ЗВУКИ (Web Audio + SpeechSynthesis) ================= */
+let audioCtx = null;
+function getCtx(){
+  if(!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(AC) audioCtx = new AC();
+  }
+  if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function beep(freq, dur, type='sine', vol=0.18, delay=0){
+  if(!state.soundOn) return;
+  const ctx = getCtx(); if(!ctx) return;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+  g.gain.setValueAtTime(vol, ctx.currentTime + delay);
+  g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+  osc.connect(g); g.connect(ctx.destination);
+  osc.start(ctx.currentTime + delay); osc.stop(ctx.currentTime + delay + dur);
+}
+function playSound(type){
+  if(!state.soundOn) return;
+  if(type === 'click') beep(520, 0.08, 'triangle', 0.12);
+  else if(type === 'correct'){
+    beep(523, 0.12, 'sine', 0.18, 0);
+    beep(659, 0.12, 'sine', 0.18, 0.09);
+    beep(784, 0.2, 'sine', 0.2, 0.18);
+  } else if(type === 'wrong'){
+    beep(260, 0.14, 'sine', 0.15, 0);
+    beep(220, 0.18, 'sine', 0.12, 0.1);
+  } else if(type === 'win'){
+    [523,659,784,1047].forEach((f,i)=>beep(f,0.22,'triangle',0.2,i*0.12));
+  }
+}
+function speak(text){
+  if(!state.soundOn) return;
+  if('speechSynthesis' in window){
+    try{
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ru-RU'; u.rate = 0.85; u.pitch = 1.15;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+}
+function toggleSound(){
+  state.soundOn = !state.soundOn;
+  saveState(); updateSoundUI();
+  if(state.soundOn) playSound('click');
+}
+function updateSoundUI(){
+  const t = document.getElementById('soundToggleMenu');
+  if(t) t.textContent = state.soundOn ? '🔊 Звук' : '🔇 Без звука';
+}
+
+/* ================= НАВИГАЦИЯ ================= */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if(el){ el.classList.add('active'); state.screen = id; }
+  if(id === 'screen-map') renderMap();
+}
+function startAdventure(){
+  playSound('click'); speak('Отправляемся в путешествие!');
+  showScreen('screen-map'); renderMap();
+}
+function confirmExitGame(){
+  if(confirm('Выйти на карту уровней? Прогресс уровня не сохранится.')){
+    showScreen('screen-map'); renderMap();
+  }
+}
+
+/* ================= КАРТА УРОВНЕЙ ================= */
+function renderMap(){
+  document.getElementById('mapStars').textContent = '⭐ ' + state.stars;
+  const list = document.getElementById('levelsList');
+  list.innerHTML = '';
+  LEVELS.forEach(lvl=>{
+    const unlocked = lvl.id <= state.unlocked;
+    const done = !!state.completed[lvl.id];
+    const earned = state.completed[lvl.id] || 0;
+    const div = document.createElement('div');
+    div.className = 'level-card' + (unlocked ? '' : ' locked') + (done ? ' completed' : '');
+    div.innerHTML = `
+      <div class="lvl-icon" style="background:${lvl.color}">${lvl.emoji}</div>
+      <div class="lvl-info">
+        <div class="lvl-name">Уровень ${lvl.id}. ${lvl.name}</div>
+        <div class="lvl-desc">${lvl.desc}</div>
+        <div class="lvl-stars">${done ? '⭐'.repeat(Math.max(1,Math.min(3,earned))) + '✨' : '☆☆☆'}</div>
+      </div>
+      <div class="lvl-status">${!unlocked ? '🔒' : done ? '✅' : '▶️'}</div>`;
+    div.onclick = ()=>{
+      if(!unlocked){ playSound('wrong'); return; }
+      playSound('click'); launchLevel(lvl.id);
+    };
+    list.appendChild(div);
+  });
+}
+
+/* ================= ЛОГИКА УРОВНЕЙ И ЗАДАНИЙ ================= */
+function shuffle(arr){ return [...arr].sort(()=>Math.random()-0.5); }
+function pick(arr, n){ return shuffle(arr).slice(0, n); }
+
+function launchLevel(levelId){
+  const lvl = LEVELS.find(l=>l.id === levelId);
+  if(!lvl) return;
+  state.currentLevel = lvl;
+  state.currentTaskIndex = 0;
+  state.levelStars = 0;
+  state.levelMistakes = 0;
+  const sound = lvl.sound === 'MIX' ? pick(['С','Ш','Р','Л'], 1)[0] : lvl.sound;
+  const types = lvl.sound === 'MIX'
+    ? ['find','where','odd','pair','listen']
+    : ['find','where','odd','pair','listen'];
+  state.tasks = types.map(t => buildTask(t, sound));
+  updateHUD();
+  showScreen('screen-game');
+  renderCurrentTask();
+}
+
+function buildTask(type, sound){
+  const data = WORDS[sound];
+  if(type === 'find'){
+    const diff = state.th.diff === 'easy' ? 6 : 8;
+    const needCount = Math.floor(diff/2);
+    const good = pick(data.with, needCount);
+    const bad = pick(data.without, diff - needCount);
+    const cards = shuffle([...good.map(x=>({...x, has:true})), ...bad.map(x=>({...x, has:false}))]);
+    return {type, sound, cards, solved: new Set(), targetCount: good.length};
+  }
+  if(type === 'where'){
+    // 3 раунда с разными позициями
+    const items = [];
+    const positions = shuffle(['start','mid','end']);
+    positions.forEach(p=>{
+      const pool = data.with.filter(x=>x.pos === p);
+      if(pool.length) items.push(pool[Math.floor(Math.random()*pool.length)]);
+    });
+    return {type, sound, items, step:0};
+  }
+  if(type === 'odd'){
+    const good = pick(data.with, 3);
+    const bad = pick(data.without, 1)[0];
+    const cards = shuffle([...good.map(x=>({...x, has:true})), {...bad, has:false}]);
+    return {type, sound, cards};
+  }
+  if(type === 'pair'){
+    const goodPool = pick(data.with, 3);
+    const badPool = pick(data.without, 1)[0];
+    // 3 пары со звуком + 1 пустая/без звука для контраста (6 карточек: 2+2+2 или 8: 2+2+2+2)
+    const pairs = [];
+    goodPool.forEach((g,i)=>pairs.push({...g, has:true, pairId:'g'+i}));
+    pairs.push({...badPool, has:false, pairId:'b0'});
+    const deck = shuffle([...pairs, ...pairs.map(p=>({...p}))]);
+    return {type, sound, deck, firstIdx:null, matchedPairs:0, totalPairs:4};
+  }
+  if(type === 'listen'){
+    const rounds = 3;
+    const items = shuffle([
+      ...pick(data.with, 2).map(x=>({...x, has:true})),
+      ...pick(data.without, 1).map(x=>({...x, has:false}))
+    ]).slice(0, rounds);
+    // гарантируем 3 раунда если мало
+    while(items.length < 3){
+      items.push({...pick(data.with,1)[0], has:true});
+    }
+    return {type, sound, items, step:0};
+  }
+}
+
+function updateHUD(){
+  document.getElementById('gameStars').textContent = '⭐ ' + state.levelStars;
+  document.getElementById('mapStars').textContent = '⭐ ' + (state.stars + state.levelStars);
+  const total = state.tasks.length;
+  const done = state.currentTaskIndex;
+  const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
+  document.getElementById('gameProgress').style.width = pct + '%';
+}
+
+function setHelper(text, mood=''){
+  const el = document.getElementById('helperMsg');
+  el.textContent = text;
+  el.className = 'helper-msg ' + mood;
+}
+
+function awardStar(cardEl){
+  state.levelStars++;
+  updateHUD();
+  playSound('correct');
+  const praises = ['Молодец! Звук найден!','Отлично! Ты настоящий охотник!','Верно! Звёздочка твоя!','Супер! Как здорово!','Точно в цель!'];
+  setHelper(praises[Math.floor(Math.random()*praises.length)], 'praise');
+  if(cardEl && cardEl.getBoundingClientRect){
+    const r = cardEl.getBoundingClientRect();
+    for(let i=0;i<6;i++){
+      const sp = document.createElement('div');
+      sp.className = 'sparkle';
+      sp.textContent = ['⭐','✨','🌟'][i%3];
+      sp.style.left = (r.left + r.width/2) + 'px';
+      sp.style.top = (r.top + r.height/2) + 'px';
+      sp.style.setProperty('--dx', (Math.random()*120-60)+'px');
+      sp.style.setProperty('--dy', (-Math.random()*90-20)+'px');
+      document.body.appendChild(sp);
+      setTimeout(()=>sp.remove(), 900);
+    }
+  }
+}
+
+function wrongAnswer(el){
+  state.levelMistakes++;
+  playSound('wrong');
+  if(el){ el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'), 500); }
+  const hints = ['Попробуй ещё раз! Послушай слово внимательно.','Почти получилось! Попробуй другую картинку.','Не спеши! Проверь ещё разок.','Попробуй ещё раз, у тебя получится!'];
+  setHelper(hints[Math.floor(Math.random()*hints.length)], 'hint');
+}
+
+function nextTask(){
+  state.currentTaskIndex++;
+  updateHUD();
+  if(state.currentTaskIndex >= state.tasks.length){
+    finishLevel();
+  } else {
+    renderCurrentTask();
+  }
+}
+
+function renderCurrentTask(){
+  const task = state.tasks[state.currentTaskIndex];
+  const stage = document.getElementById('gameStage');
+  const banner = document.getElementById('taskBanner');
+  stage.innerHTML = '';
+  setHelper('Слушай задание и нажимай на картинки!', '');
+
+  if(task.type === 'find'){
+    banner.innerHTML = `Сегодня мы охотимся за звуком <b>[${task.sound}]</b>! Найди все картинки, в названиях которых спрятался этот звук.`;
+    const grid = document.createElement('div'); grid.className = 'grid-4';
+    task.cards.forEach((c, idx)=>{
+      const el = document.createElement('div'); el.className = 'card';
+      el.innerHTML = `<div class="card-emoji">${c.e}</div><div class="card-word">${c.w}</div>`;
+      el.onclick = ()=>{
+        if(task.solved.has(idx)) return;
+        if(c.has){
+          task.solved.add(idx);
+          el.classList.add('found');
+          awardStar(el);
+          speak(c.w);
+          if(task.solved.size >= task.targetCount){
+            setTimeout(nextTask, 850);
+          }
+        } else {
+          wrongAnswer(el);
+        }
+      };
+      grid.appendChild(el);
+    });
+    stage.appendChild(grid);
+  }
+
+  else if(task.type === 'where'){
+    const item = task.items[task.step];
+    banner.innerHTML = `Где спрятался звук <b>[${task.sound}]</b> в слове «${item.w}»?`;
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `<div class="card big-card" style="margin:0 auto 10px"><div class="card-emoji">${item.e}</div><div class="card-word">${item.w}</div></div>`;
+    const row = document.createElement('div'); row.className = 'pos-row';
+    const opts = [
+      {val:'start', label:'В начале'},
+      {val:'mid', label:'В середине'},
+      {val:'end', label:'В конце'}
+    ];
+    let answered = false;
+    opts.forEach(o=>{
+      const b = document.createElement('button');
+      b.className = 'pos-btn'; b.textContent = o.label;
+      b.onclick = ()=>{
+        if(answered) return;
+        if(o.val === item.pos){
+          answered = true; b.classList.add('correct');
+          awardStar(b); speak(item.w);
+          setTimeout(()=>{
+            task.step++;
+            if(task.step >= task.items.length) nextTask();
+            else renderCurrentTask();
+          }, 900);
+        } else {
+          wrongAnswer(b);
+        }
+      };
+      row.appendChild(b);
+    });
+    wrap.appendChild(row);
+    stage.appendChild(wrap);
+  }
+
+  else if(task.type === 'odd'){
+    banner.innerHTML = `Найди лишнюю картинку, в названии которой <b>НЕТ</b> звука <b>[${task.sound}]</b>!`;
+    const grid = document.createElement('div'); grid.className = 'grid-4';
+    task.cards.forEach(c=>{
+      const el = document.createElement('div'); el.className = 'card';
+      el.innerHTML = `<div class="card-emoji">${c.e}</div><div class="card-word">${c.w}</div>`;
+      el.onclick = ()=>{
+        if(el.classList.contains('found')) return;
+        if(!c.has){
+          el.classList.add('found');
+          awardStar(el); speak(c.w);
+          setTimeout(nextTask, 900);
+        } else {
+          wrongAnswer(el);
+        }
+      };
+      grid.appendChild(el);
+    });
+    stage.appendChild(grid);
+  }
+
+  else if(task.type === 'pair'){
+    banner.innerHTML = `Звуковая пара! Найди две одинаковые картинки со звуком <b>[${task.sound}]</b>.`;
+    const grid = document.createElement('div'); grid.className = 'grid-4';
+    let lock = false;
+    task.deck.forEach((c, idx)=>{
+      const el = document.createElement('div'); el.className = 'card';
+      el.innerHTML = `<div class="card-emoji">${c.e}</div><div class="card-word">${c.w}</div>`;
+      el.dataset.idx = idx;
+      el.onclick = ()=>{
+        if(lock || el.classList.contains('matched') || el.classList.contains('selected')) return;
+        if(!c.has){
+          wrongAnswer(el);
+          return;
+        }
+        el.classList.add('selected');
+        if(task.firstIdx === null){
+          task.firstIdx = idx;
+          playSound('click');
+        } else {
+          const first = task.deck[task.firstIdx];
+          const firstEl = grid.querySelector(`[data-idx="${task.firstIdx}"]`);
+          if(first.w === c.w && task.firstIdx !== idx){
+            el.classList.add('matched');
+            if(firstEl) firstEl.classList.add('matched');
+            el.classList.remove('selected');
+            if(firstEl) firstEl.classList.remove('selected');
+            task.matchedPairs++;
+            task.firstIdx = null;
+            awardStar(el); speak(c.w);
+            if(task.matchedPairs >= task.totalPairs){
+              setTimeout(nextTask, 900);
+            }
+          } else {
+            lock = true;
+            wrongAnswer(el);
+            setTimeout(()=>{
+              el.classList.remove('selected');
+              if(firstEl) firstEl.classList.remove('selected');
+              task.firstIdx = null;
+              lock = false;
+            }, 600);
+          }
+        }
+      };
+      grid.appendChild(el);
+    });
+    stage.appendChild(grid);
+  }
+
+  else if(task.type === 'listen'){
+    const item = task.items[task.step];
+    banner.innerHTML = `Слушай внимательно! Нажми на кнопку 🔊 и скажи: есть ли в слове звук <b>[${task.sound}]</b>?`;
+    const box = document.createElement('div'); box.className = 'listen-box';
+    const sp = document.createElement('button'); sp.className = 'speaker-btn'; sp.textContent = '🔊';
+    sp.onclick = ()=>{ playSound('click'); speak(item.w); };
+    const hint = document.createElement('div'); hint.className = 'listen-hint'; hint.textContent = 'Нажми и послушай слово';
+    const row = document.createElement('div'); row.className = 'yes-no-row';
+    let answered = false;
+    const yes = document.createElement('button'); yes.className = 'yn-btn yn-yes'; yes.textContent = '✅ Есть звук';
+    const no = document.createElement('button'); no.className = 'yn-btn yn-no'; no.textContent = '❌ Нет звука';
+    yes.onclick = ()=>checkListen(true, yes);
+    no.onclick = ()=>checkListen(false, no);
+    function checkListen(val, btn){
+      if(answered) return;
+      if(val === item.has){
+        answered = true;
+        awardStar(btn);
+        hint.textContent = 'Слово: «' + item.w + '» — ' + (item.has ? 'звук есть!' : 'звука нет!');
+        speak(item.w);
+        setTimeout(()=>{
+          task.step++;
+          if(task.step >= task.items.length) nextTask();
+          else renderCurrentTask();
+        }, 1100);
+      } else {
+        wrongAnswer(btn);
+      }
+    }
+    row.append(yes, no);
+    box.append(sp, hint, row);
+    stage.appendChild(box);
+  }
+}
+
+function finishLevel(){
+  const lvl = state.currentLevel;
+  const maxStars = 5;
+  const earned = Math.max(1, Math.min(3, Math.ceil((state.levelStars / Math.max(1, state.tasks.length)) )));
+  state.stars += state.levelStars;
+  state.completed[lvl.id] = earned;
+  if(lvl.id >= state.unlocked && lvl.id < LEVELS.length){
+    state.unlocked = lvl.id + 1;
+  }
+  state.logs.unshift({
+    date: new Date().toLocaleDateString('ru-RU'),
+    level: lvl.name,
+    sound: lvl.sound,
+    stars: state.levelStars,
+    mistakes: state.levelMistakes
+  });
+  if(state.logs.length > 20) state.logs.pop();
+  saveState();
+  playSound('win');
+  speak('Уровень пройден! Ты молодец!');
+
+  document.getElementById('resEmoji').textContent = earned >= 3 ? '🏆' : '🎉';
+  document.getElementById('resTitle').textContent = `Уровень «${lvl.name}» пройден!`;
+  document.getElementById('resStars').textContent = '⭐'.repeat(earned) + '✨';
+  document.getElementById('resMsg').textContent = `Собрано звёздочек: ${state.levelStars}. Всего у тебя теперь ${state.stars} ⭐!`;
+
+  const nextBtn = document.getElementById('btnNextLevel');
+  if(lvl.id < LEVELS.length){
+    nextBtn.style.display = 'inline-flex';
+    nextBtn.textContent = '➡️ Следующий уровень';
+  } else {
+    nextBtn.style.display = 'inline-flex';
+    nextBtn.textContent = '🏅 Получить диплом!';
+  }
+  showScreen('screen-results');
+}
+
+function goNextLevel(){
+  playSound('click');
+  const lvl = state.currentLevel;
+  if(lvl.id < LEVELS.length){
+    launchLevel(lvl.id + 1);
+  } else {
+    openDiploma();
+  }
+}
+function replayLevel(){
+  playSound('click');
+  if(state.currentLevel) launchLevel(state.currentLevel.id);
+}
+function openDiploma(){
+  playSound('win');
+  const d = new Date();
+  document.getElementById('diplomaDate').textContent = `Выдан: ${d.getDate()}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()} • Звёзд собрано: ${state.stars} ⭐`;
+  showScreen('screen-diploma');
+}
+function updateDiplomaName(){
+  const val = document.getElementById('diplomaInput').value.trim();
+  document.getElementById('diplomaName').textContent = val || 'Юный охотник';
+}
+
+/* ================= РЕЖИМ ЛОГОПЕДА ================= */
+function openTherapist(){
+  playSound('click');
+  renderTherapistStats();
+  showScreen('screen-therapist');
+}
+function selectTh(key, val, btn){
+  playSound('click');
+  state.th[key] = val;
+  btn.parentElement.querySelectorAll('.opt-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function renderTherapistStats(){
+  const box = document.getElementById('thStats');
+  const totalDone = Object.keys(state.completed).length;
+  let html = `
+    <div class="row"><span>Пройдено уровней:</span><b>${totalDone} из ${LEVELS.length}</b></div>
+    <div class="row"><span>Всего звёзд:</span><b>⭐ ${state.stars}</b></div>
+    <div class="row"><span>Последнее занятие:</span><b>${state.logs[0] ? state.logs[0].level + ' (' + state.logs[0].sound + ')' : '—'}</b></div>
+  `;
+  if(state.logs.length > 1){
+    html += `<div style="margin-top:6px;border-top:1px dashed #cbd5e0;padding-top:6px"><b>История:</b><br>`;
+    state.logs.slice(0,5).forEach(l=>{
+      html += `<div class="row"><span>${l.date} — ${l.level}</span><b>⭐${l.stars} (ошибок: ${l.mistakes})</b></div>`;
+    });
+    html += `</div>`;
+  }
+  box.innerHTML = html;
+}
+function startTherapistSession(){
+  playSound('click');
+  const sound = state.th.sound;
+  const type = state.th.type;
+  const types = type === 'all' ? ['find','where','odd','pair','listen'] : [type];
+  state.currentLevel = {id:0, name:`Занятие: [${sound}]`, sound, desc:'Режим логопеда'};
+  state.currentTaskIndex = 0;
+  state.levelStars = 0;
+  state.levelMistakes = 0;
+  state.tasks = types.map(t=>buildTask(t, sound));
+  updateHUD();
+  showScreen('screen-game');
+  renderCurrentTask();
+}
+function resetAllProgress(){
+  if(confirm('Сбросить весь прогресс, звёзды и открытые уровни?')){
+    state.stars = 0; state.unlocked = 1; state.completed = {}; state.logs = [];
+    saveState();
+    renderTherapistStats();
+    renderMap();
+    playSound('click');
+  }
+}
+
+/* ================= ИНИЦИАЛИЗАЦИЯ ================= */
+loadState();
+// Разблокируем AudioContext по первому касанию
+document.addEventListener('pointerdown', ()=>{ getCtx(); }, {once:true});
+</script>
+</body>
+</html>
